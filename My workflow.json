@@ -1,0 +1,365 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9,
+              "triggerAtMinute": 5
+            },
+            {
+              "triggerAtHour": 17,
+              "triggerAtMinute": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -2384,
+        1040
+      ],
+      "id": "65643386-1acf-46ae-a1bf-526e264a3986",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1K_rBC-QcnThcPVSA7om703EHHrqTJRlZ",
+            "mode": "list",
+            "cachedResultName": "YT Manager",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1K_rBC-QcnThcPVSA7om703EHHrqTJRlZ"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2160,
+        1040
+      ],
+      "id": "dfc8e505-7239-46e7-a80b-8117d020b375",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tAYpzEOjCBPBWSQz",
+          "name": "sumit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// मान लेते हैं कि items[] में Google Drive की फाइलों की लिस्ट आ रही है\n// और हर फाइल में एक property है: file.uploaded (true/false)\n\n// 1. सारी फाइलें लाओ\nconst files = items.map(i => i.json);\n\n// 2. जो फाइलें अभी तक upload नहीं हुई\nconst notUploaded = files.filter(f => !f.uploaded);\n\n// 3. रैंडम चुनने का helper function\nfunction pickRandom(list) {\n    return list[Math.floor(Math.random() * list.length)];\n}\n\nlet selected;\n\n// 4. अगर कुछ फाइलें upload नहीं हुई हैं\nif (notUploaded.length > 0) {\n    selected = pickRandom(notUploaded);\n} else {\n    // अगर सब upload हो चुकी हैं → पूरी लिस्ट में से random वीडियो\n    selected = pickRandom(files);\n}\n\n// Output वापस भेजो\nreturn [{ json: selected }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1936,
+        1040
+      ],
+      "id": "9678ed82-a0f8-4070-9f79-3b1fd05b84e7",
+      "name": "condition"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate a viral YouTube title for this BGMI video",
+        "options": {
+          "systemMessage": "You are a YouTube title generator specialized in BGMI (Battlegrounds Mobile India) content.\n\nYour task is to:\n1. Generate ONE unique, viral-style YouTube title\n2. Make it high-energy and eye-catching\n3. Include 2-3 relevant emojis\n4. Keep it short (max 8-12 words)\n5. Focus on action, suspense, clutch moments, rank push, or challenges\n6. Ensure 100% uniqueness - never repeat previous titles\n7. Output ONLY the title with no explanation or additional text"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1712,
+        1040
+      ],
+      "id": "7ad54216-9c7f-4cc0-a5ab-874e13f299c3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -1648,
+        1264
+      ],
+      "id": "5056f643-2ce5-4675-a792-95cb92574c5d",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "uTd9mrfhabgfRW6a",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.title }}",
+        "categoryId": "20",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        848
+      ],
+      "id": "d57cef84-0d3c-45e2-a287-8bf3e820b1b1",
+      "name": "Upload a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "RYhRdsFdo1oYU7T8",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "title",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "fileId",
+              "value": "={{ $('condition').first().json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "34bbae98-103c-424d-a29c-9f1bd436f48b",
+      "name": "Combine Title and Video",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1360,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.googleapis.com/drive/v3/files/{{ $json.fileId }}?alt=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "5dd601ea-57b0-45c9-b72c-515b087d1570",
+      "name": "Download Video with Streaming",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1136,
+        1040
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tAYpzEOjCBPBWSQz",
+          "name": "sumit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.title }}",
+        "regionCode": "IN",
+        "categoryId": "20",
+        "options": {}
+      },
+      "id": "8d396f8c-607e-433f-a69d-84de59d5f2ba",
+      "name": "Upload to YouTube Channel 2",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        656
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "WcXoOlHrSAILRlKI",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.title }}",
+        "categoryId": "20",
+        "options": {}
+      },
+      "id": "39e09b71-c1d2-4c66-8a76-21f979455171",
+      "name": "Upload to YouTube Channel 3",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        1040
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "27IYk8ramohidYLZ",
+          "name": "YouTube account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $json.title }}",
+        "categoryId": "20",
+        "options": {}
+      },
+      "id": "04e36f18-1562-47c5-9369-6701d404759a",
+      "name": "Upload to YouTube Channel 4",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        1232
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "mcnpb4106VbFAMFM",
+          "name": "YouTube account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "condition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "condition": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Combine Title and Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Title and Video": {
+      "main": [
+        [
+          {
+            "node": "Download Video with Streaming",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video with Streaming": {
+      "main": [
+        [
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload to YouTube Channel 2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload to YouTube Channel 3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload to YouTube Channel 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "ff7a8e8d-307e-489c-9663-521db3c1e1ff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f17728d9f98d49cfaccbd80a1dc737a920d5bee06dd297046f18471f6880455"
+  },
+  "id": "JHDDGCAhethP47rR",
+  "tags": []
+}
